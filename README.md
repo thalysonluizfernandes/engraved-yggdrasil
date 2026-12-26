@@ -40,9 +40,9 @@ Click the tree icon in the left ribbon, or run **Open the tree** from the comman
 
 ## Install
 
-1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/thalysonluizfernandes/engraved-yggdrasil/releases/latest).
-2. Put them in `<your vault>/.obsidian/plugins/engraved-yggdrasil/`.
-3. Restart Obsidian and turn on **Engraved Yggdrasil** in *Settings → Community plugins*.
+Open **[Engraved Yggdrasil in the Obsidian store](https://community.obsidian.md/plugins/engraved-yggdrasil)** and click **Add to Obsidian**. It's free.
+
+To install it by hand, put `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/thalysonluizfernandes/engraved-yggdrasil/releases/latest) in `<your vault>/.obsidian/plugins/engraved-yggdrasil/`, restart Obsidian and turn it on in *Settings → Community plugins*.
 
 Tested on Windows, macOS, Linux and Android. It should work on iPhone too, but I haven't tried it there yet. If you do, [tell me how it went](https://github.com/thalysonluizfernandes/engraved-yggdrasil/issues).
 
