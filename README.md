@@ -52,7 +52,7 @@ There is no build step: `main.js` is the source.
 
 ```bash
 node --test                        # run the tests
-node demo/make-vault.js my-vault   # create a made-up vault to play with
+node scripts/make-vault.js my-vault   # create a made-up vault to play with
 ```
 
 ---

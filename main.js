@@ -4,7 +4,8 @@
    and the colored leaves at the tip are the topic. The three families of roots say where the notes came from.
    The model is built once, in a worker. A frame is drawn only while something moves. */
 'use strict';
-const { Plugin, ItemView, Keymap, PluginSettingTab, Setting, debounce, getAllTags } = require('obsidian');
+const obsidian = require('obsidian');
+const { ItemView, Keymap, Setting, debounce, getAllTags } = obsidian;
 
 const VIEW = 'engraved-yggdrasil';
 const DEFAULTS = { by: 'auto', ignore: 'Templates, Attachments', dome: {}, colors: {} };
@@ -23,14 +24,14 @@ const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // ---------- vault -> tree ----------
 
 /** Web Clipper and most templates keep the address of the original page in one of these properties. */
-function wellOf(fm) {
+const wellOf = (fm) => {
   const at = [fm.source, fm.url, fm.link].flat().map(String).find(x => /^https?:\/\//i.test(x)) || '';
   return /^https?:\/\/([\w-]+\.)*(youtube\.com|youtu\.be)\//i.test(at) ? 'youtube' : at ? 'web' : 'own';
-}
+};
 
 /** files: [{ path, frontmatter, tags, created }]. by: 'auto', 'folders' or 'tags'. ignore: folder names, with commas.
     colors: { topic id: color it had last time }. */
-function buildTree(files, { by = 'auto', ignore = '', colors = {} } = {}) {
+const buildTree = (files, { by = 'auto', ignore = '', colors = {} } = {}) => {
   const skip = String(ignore).toLowerCase().split(',').map(x => x.trim().replace(/^\/+|\/+$/g, '')).filter(Boolean);
   const notes = files.filter(f => !skip.some(s => `/${f.path.toLowerCase()}`.includes(`/${s}/`))).map(({ path, frontmatter, tags, created }) => {
     const fm = frontmatter || {};
@@ -85,7 +86,7 @@ function buildTree(files, { by = 'auto', ignore = '', colors = {} } = {}) {
     count: notes.length, groups: recent.length ? [{ name: 'Newest notes', items: recent }] : [], rows: [...themes].sort((a, b) => b.count - a.count || byName(a, b)) };
   distinct(themes, colors);
   return { themes, notes, wells, index, way };
-}
+};
 
 /** One color per topic, never repeated. A topic keeps the color it already had; a new one takes the free color
     closest to the one in its page. The first ten are the clearest ones; the others come in when those run out. */
@@ -96,7 +97,7 @@ const oklab = hex => {
   return [.2105 * l + .7936 * m - .0041 * s, 1.978 * l - 2.4286 * m + .4506 * s, .0259 * l + .7828 * m - .8087 * s];
 };
 const apart = (a, b) => { const p = oklab(a), q = oklab(b); return Math.hypot((p[0] - q[0]) * .8, p[1] - q[1], p[2] - q[2]); };
-function distinct(themes, saved = {}) {
+const distinct = (themes, saved = {}) => {
   const free = [...PALETTE], real = themes.filter(t => !extra(t.id)), take = (t, c) => { t.color = c; free.splice(free.indexOf(c), 1); };
   for (const t of themes) if (extra(t.id)) t.color = INK;
   const fresh = real.filter(t => { if (t.color || !free.includes(saved[t.id])) return true; take(t, saved[t.id]); return false; });
@@ -104,11 +105,11 @@ function distinct(themes, saved = {}) {
     const cost = c => (t.color ? apart(t.color, c) : 0) + (PALETTE.indexOf(c) > 9 ? .15 : 0);
     take(t, free.reduce((a, b) => cost(b) < cost(a) ? b : a));
   }
-}
+};
 
 /** What the model needs to know: how many twigs each limb has and to which subtopic each one belongs.
     A vault with few topics gets bare limbs, so there is always a trunk. */
-function shape(tree) {
+const shape = (tree) => {
   const per = Math.max(1, Math.ceil(tree.notes.length / MAX_TWIGS)), notes = [];
   const limbs = tree.themes.map(t => {
     const place = new Map(), groups = Math.max(1, Math.min(12, t.groups.length)), twigs = [];
@@ -120,13 +121,13 @@ function shape(tree) {
   });
   while (limbs.length < MIN_LIMBS) limbs.push({ id: `~bare${limbs.length}`, groups: 2, twigs: [0, 0, 0, 0, 1, 1, 1, 1] });
   return { limbs, notes };
-}
+};
 
 // ---------- the model ----------
 /** Models the whole tree. Runs in a worker, so everything it needs is inside.
     limbs: [{ id, twigs: [group number of each twig], groups: how many }], seeds: { theme id: direction on the crown }.
     Units: the crown is about 9 wide, the ground is y = 0, the front is +z. */
-function grow({ limbs, seeds }) {
+const grow = ({ limbs, seeds }) => {
   let seed = 77;
   const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const some = k => (rnd() * 2 - 1) * k, lerp = (a, b, t) => a + (b - a) * t;
@@ -299,18 +300,18 @@ function grow({ limbs, seeds }) {
     [20, 26, 31, 36, 41].forEach((q, j) => fork(path, q, body(q / 46) * .55, null, .7 + rnd() * .7, .12 + rnd() * .5, g.node, lerp(0, .5, q / 46), j));
   }
   return { verts: new Float32Array(verts), faces: new Uint32Array(faces), leaves: new Float32Array(leaves), model, roots, wells: [210, 90, 330].map(d => [Math.cos(d / 57.3) * 2, -2.32, Math.sin(d / 57.3) * 2]), places, nodes };
-}
+};
 
 /** The sky: loose stars around the tree, in space with it. Nothing here faces the reader: whatever does not turn
     with the tree looks like a backdrop. */
-function sky() {
+const sky = () => {
   let seed = 5; const rnd = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; }, out = [];
   for (let i = 0; i < 5200; i++) { const y = -.62 + 1.62 * rnd(), a = rnd() * 6.283185, k = Math.sqrt(1 - y * y), deep = .8 + rnd() * .42; out.push(Math.cos(a) * k * deep, y * deep, Math.sin(a) * k * deep, .009 + Math.pow(rnd(), 5) * .034); } // at many depths, so they never draw an edge
   return new Float32Array(out);
-}
+};
 
 /** Work that would hold the screen goes to a worker; without one, it runs here. */
-function away(fn, arg, moves) {
+const away = (fn, arg, moves) => {
   return new Promise(done => {
     let worker, url;
     const end = x => { if (worker) worker.terminate(); if (url) URL.revokeObjectURL(url); done(x); };
@@ -320,9 +321,9 @@ function away(fn, arg, moves) {
       worker.onmessage = e => end(e.data);
       worker.onerror = e => { e.preventDefault(); end(fn(arg)); };
       worker.postMessage(arg);
-    } catch (e) { end(fn(arg)); }
+    } catch { end(fn(arg)); }
   });
-}
+};
 
 // ---------- the engraving ----------
 const LIT = `uniform sampler2D uLit; uniform float uSap, uDim; float litOf(float node, float t) { return texelFetch(uLit, ivec2(int(node + .5), 0), 0).r * smoothstep(t - .04, t + .02, uSap); }`;
@@ -554,8 +555,9 @@ class TreeView extends ItemView {
 
   async read() {
     const { vault, metadataCache } = this.app;
+    this.whole = true; // false while Obsidian is still reading the notes
     const files = vault.getMarkdownFiles().filter(f => !metadataCache.isUserIgnored?.(f.path)).map(f => {
-      const c = metadataCache.getFileCache(f) || {};
+      const seen = metadataCache.getFileCache(f), c = seen || {}; if (!seen) this.whole = false;
       return { path: f.path, frontmatter: c.frontmatter, tags: getAllTags(c) || [], created: f.stat.ctime };
     });
     const tree = buildTree(files, this.plugin.prefs), print = JSON.stringify([tree.themes, tree.wells]);
@@ -578,7 +580,7 @@ class TreeView extends ItemView {
     this.model = await away(grow, { limbs: plan.limbs, seeds: data.dome }, m => [m.verts.buffer, m.faces.buffer, m.leaves.buffer]);
     if (this.closed) return;
     const dome = { ...data.dome, ...this.model.places }, colors = { ...data.colors, ...Object.fromEntries(this.tree.themes.map(t => [t.id, t.color])) };
-    if (this.tree.notes.length && JSON.stringify([dome, colors]) !== JSON.stringify([data.dome, data.colors])) { Object.assign(data, { dome, colors }); this.plugin.saveData(data); } // a topic never changes place or color
+    if (this.tree.notes.length && (this.whole || !Object.keys(data.dome).length) && JSON.stringify([dome, colors]) !== JSON.stringify([data.dome, data.colors])) { Object.assign(data, { dome, colors }); this.plugin.saveData(data); } // a topic never changes place or color
     this.path = new Map(); // note -> every piece of wood it stands on
     plan.notes.forEach((twigs, k) => { const m = this.model.model[k]; twigs.forEach(({ notes, group }, i) => notes.forEach(n => this.path.set(n.path, { theme: this.tree.themes[k].id, nodes: [m.node, m.subs[group], m.twigs[i]] }))); });
     this.hues = new Float32Array(72); for (let i = 0; i < 24; i++) this.hues.set(rgb(INK), i * 3); this.tree.themes.forEach((t, i) => this.hues.set(rgb(t.color), i * 3));
@@ -801,18 +803,27 @@ class TreeView extends ItemView {
   }
 }
 
-class TreeSettings extends PluginSettingTab {
+class TreeSettings extends obsidian.PluginSettingTab {
   constructor(app, plugin) { super(app, plugin); this.plugin = plugin; }
+  getSettingDefinitions() {
+    return [
+      { name: 'Grow branches from', desc: 'Auto uses folders when most notes are in them, and tags otherwise.', control: { type: 'dropdown', key: 'by', options: { auto: 'Auto', folders: 'Folders', tags: 'Tags' } } },
+      { name: 'Ignore folders', desc: 'Folder names or paths, separated by commas.', control: { type: 'text', key: 'ignore' } },
+    ];
+  }
+  getControlValue(key) { return this.plugin.prefs[key]; }
+  setControlValue(key, value) { this.plugin.prefs[key] = value; this.plugin.changed(); }
+  /** Only for Obsidian before 1.13, which does not read the list above. */
   display() {
-    const { containerEl: box, plugin } = this, { prefs: data } = plugin; box.empty();
-    new Setting(box).setName('Grow branches from').setDesc('Auto uses folders when most notes are in them, and tags otherwise.')
-      .addDropdown(d => d.addOptions({ auto: 'Auto', folders: 'Folders', tags: 'Tags' }).setValue(data.by).onChange(v => { data.by = v; plugin.changed(); }));
-    new Setting(box).setName('Ignore folders').setDesc('Folder names or paths, separated by commas.')
-      .addText(t => t.setValue(data.ignore).onChange(v => { data.ignore = v; plugin.changed(); }));
+    this.containerEl.empty();
+    for (const { name, desc, control: { type, key, options } } of this.getSettingDefinitions()) {
+      const row = new Setting(this.containerEl).setName(name).setDesc(desc), fill = c => c.setValue(this.getControlValue(key)).onChange(v => this.setControlValue(key, v));
+      if (type === 'dropdown') row.addDropdown(d => fill(d.addOptions(options))); else row.addText(fill);
+    }
   }
 }
 
-class TreePlugin extends Plugin {
+class TreePlugin extends obsidian.Plugin {
   async onload() {
     this.prefs = { ...DEFAULTS, ...await this.loadData() };
     this.changed = debounce(async () => { await this.saveData(this.prefs); this.app.workspace.getLeavesOfType(VIEW).forEach(l => l.view.refresh?.()); }, 500, true);

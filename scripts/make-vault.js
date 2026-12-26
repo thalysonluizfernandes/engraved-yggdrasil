@@ -1,6 +1,6 @@
-// Writes a small made-up vault to try the plugin. Usage: node demo/make-vault.js <folder>
+// Writes a small made-up vault to try the plugin. Usage: node scripts/make-vault.js <folder>
 const fs = require('fs'), path = require('path');
-const out = process.argv[2]; if (!out) { console.error('Usage: node demo/make-vault.js <folder>'); process.exit(1); }
+const out = process.argv[2]; if (!out) { console.error('Usage: node scripts/make-vault.js <folder>'); process.exit(1); }
 const VAULT = {
   Astronomy: { Stars: 'Red giants|White dwarfs|Main sequence|Binary stars|Stellar nurseries', Planets: 'Rings of Saturn|Storms of Jupiter|Water on Mars|Tidal locking', Observing: 'Choosing a telescope|Star hopping|Dark sky sites|Averted vision' },
   Cooking: { Bread: 'Sourdough starter|Hydration|Shaping a loaf|Cold proofing', Sauces: 'Emulsions|Pan sauce|Tomato base|Brown butter', Techniques: 'Searing|Braising|Knife grip|Salting early|Resting meat', Recipes: 'Mushroom risotto|Lentil soup|Roast chicken' },
