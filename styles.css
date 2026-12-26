@@ -1,0 +1,91 @@
+/* Engraved Yggdrasil. White ink on black, like an engraving. Color belongs to the topics only. */
+.workspace-leaf-content .view-content.ygg-view, .ygg-view {
+  --ygg-ink: #efece2;
+  --ygg-quiet: #a9a69c;
+  --ygg-line: rgba(239, 236, 226, .16);
+  position: relative;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #060606 !important; /* the Obsidian theme paints its own */
+  color: var(--ygg-ink);
+  user-select: none;
+}
+.ygg-stage { position: absolute; inset: 0; overflow: hidden; contain: strict; cursor: grab; touch-action: none; outline: none; }
+.ygg-stage.is-held { cursor: grabbing; }
+.ygg-stage:focus-visible { box-shadow: inset 0 0 0 2px var(--ygg-ink); }
+.ygg-tree { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ygg-crown { position: absolute; inset: 0; pointer-events: none; }
+.ygg-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ygg-message { position: absolute; inset: 0; display: grid; place-content: center; padding: 24px; text-align: center; color: var(--ygg-quiet); }
+.ygg-message.is-hint { inset: auto 0 0; padding: 14px 24px 18px; color: var(--ygg-ink); background: rgba(6, 6, 6, .8); }
+
+.ygg-view button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ygg-view button:focus-visible { outline: 2px solid var(--ygg-ink); outline-offset: 2px; border-radius: 4px; }
+
+/* names: the button sits on the leaf, the text stands beside it */
+.ygg-view .ygg-tag { position: absolute; left: 0; top: 0; width: 36px; height: 36px; pointer-events: auto; }
+.ygg-label {
+  position: absolute; left: 0; top: 0; width: max-content; max-width: 128px; text-align: center; text-wrap: balance;
+  font-size: 13px; line-height: 1.22; font-weight: 600; color: var(--ygg-ink);
+  padding: 1px 6px 2px; background: rgba(6, 6, 6, .72); box-shadow: 0 0 5px 1px rgba(6, 6, 6, .72);
+  transition: opacity .25s ease, color .2s ease;
+}
+.ygg-count { margin-left: .4em; color: var(--ygg-quiet); font-weight: 400; font-variant-numeric: tabular-nums; }
+.is-narrow .ygg-label { max-width: 88px; font-size: 12px; }
+.ygg-tag.is-well .ygg-label { font-weight: 400; max-width: none; }
+.ygg-tag:hover .ygg-label, .ygg-tag.is-lit .ygg-label { color: var(--c, #ffd98a); }
+.ygg-tag:hover { z-index: 2000 !important; }
+.ygg-tag:hover .ygg-label, .ygg-tag:focus-visible .ygg-label { opacity: 1 !important; }
+
+.ygg-bar { position: absolute; z-index: 2; top: 14px; left: 16px; display: flex; gap: 8px; }
+.ygg-view .ygg-bar button { min-height: 40px; padding: 0 16px; display: grid; place-items: center; background: #0d0d0d; border: 1px solid var(--ygg-line); font-size: 14px; font-weight: 500; }
+.ygg-view .ygg-bar button:hover, .ygg-view .ygg-bar button[aria-expanded=true], .ygg-view .ygg-bar button[aria-pressed=true] { background: #1d1c1a; }
+
+/* the square window */
+.ygg-panel {
+  position: absolute; z-index: 3; top: 14px; right: 16px;
+  display: flex; flex-direction: column;
+  width: min(400px, 100% - 32px); aspect-ratio: 1; max-height: calc(100% - 28px);
+  background: #0c0c0c; border: 1px solid var(--ygg-line); border-top: 3px solid var(--c);
+  color: var(--ygg-ink); outline: none;
+  animation: ygg-window .3s cubic-bezier(.2, .8, .3, 1);
+}
+.ygg-panel[hidden] { display: none; }
+.ygg-panel.is-warm, .ygg-panel.is-warm * { background: #060606 !important; border-color: #060606 !important; color: #070707 !important; pointer-events: none; animation: none; }
+@keyframes ygg-window { from { opacity: 0; transform: translateX(16px); } }
+.ygg-panel header { position: relative; padding: 10px 20px 12px; }
+.ygg-panel h2:nth-child(2) { padding-right: 36px; }
+.ygg-panel h2 { margin: 0; font-size: 19px; line-height: 1.25; font-weight: 600; letter-spacing: -.005em; color: var(--ygg-ink); text-wrap: balance; }
+.ygg-panel header p { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--ygg-quiet); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ygg-panel .ygg-close { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; }
+.ygg-close::before, .ygg-close::after { content: ''; position: absolute; left: 14px; top: 21px; width: 16px; height: 1.5px; background: var(--ygg-quiet); transform: rotate(45deg); }
+.ygg-close::after { transform: rotate(-45deg); }
+.ygg-close:hover::before, .ygg-close:hover::after { background: var(--ygg-ink); }
+.ygg-panel .ygg-back { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; margin: 0 0 4px; font-size: 13px; color: var(--ygg-quiet); }
+.ygg-back::before { content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: rotate(45deg); }
+.ygg-panel .ygg-back:hover { color: var(--ygg-ink); }
+.ygg-panel ul { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(239, 236, 226, .3) transparent; border-top: 1px solid var(--ygg-line); }
+.ygg-panel li { margin: 0; padding: 0; }
+.ygg-panel li + li { border-top: 1px solid var(--ygg-line); }
+.ygg-panel li button { display: flex; width: 100%; min-height: 42px; padding: 9px 20px; font-size: 14px; line-height: 1.35; }
+.ygg-panel li button:hover, .ygg-panel li button:focus-visible { background: color-mix(in srgb, var(--c) 13%, transparent); outline-offset: -2px; }
+.ygg-panel .ygg-topic { align-items: center; gap: 12px; }
+.ygg-topic i { flex: none; width: 10px; height: 10px; border-radius: 0 60% 0 60%; }
+.ygg-topic .ygg-count { margin-left: auto; }
+.ygg-panel .ygg-note { flex-direction: column; justify-content: center; gap: 2px; }
+.ygg-panel li:has(.ygg-note) { content-visibility: auto; contain-intrinsic-size: auto 62px; }
+.ygg-note small { font-size: 12px; line-height: 1.4; color: var(--ygg-quiet); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ygg-panel .ygg-hub { position: absolute; top: 8px; right: 52px; min-height: 36px; display: grid; place-items: center; padding: 0 8px; font-size: 13px; color: var(--ygg-quiet); text-decoration: underline; text-decoration-color: var(--ygg-line); text-underline-offset: 3px; }
+.ygg-panel .ygg-hub:hover { color: var(--ygg-ink); text-decoration-color: currentColor; }
+.ygg-empty { margin: 0; padding: 16px 20px; color: var(--ygg-quiet); }
+.is-narrow .ygg-panel { top: auto; bottom: 12px; right: 12px; width: min(400px, 100% - 24px); max-height: 70%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ygg-panel { animation: none !important; }
+  .ygg-view * { transition: none !important; }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "engraved-yggdrasil",
+  "name": "Engraved Yggdrasil",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "See your notes as one engraved tree in 3D. Each folder or tag is a branch, and each note is a twig.",
+  "author": "Thales",
+  "authorUrl": "https://github.com/thalysonluizfernandes",
+  "isDesktopOnly": false
+}
