@@ -680,7 +680,7 @@ class TreeView extends ItemView {
       if (i >= 0) { l.spot = i; taken.push(at(i)); }
       l.b.style.transform = `translate(${(p.x - 18).toFixed(1)}px, ${(p.y - 18).toFixed(1)}px)`;
       l.text.style.transform = `translate(${(spots[l.spot][0] + 22).toFixed(1)}px, ${(spots[l.spot][1] + 21).toFixed(1)}px)`;
-      l.b.style.zIndex = String(Math.round(1000 - p.k * 10)); l.text.style.opacity = on ? (1 - back * .5).toFixed(2) : '0'; l.text.style.pointerEvents = on ? '' : 'none';
+      l.b.style.setProperty('--z', String(Math.round(1000 - p.k * 10))); l.text.style.setProperty('--seen', on ? (1 - back * .5).toFixed(2) : '0'); l.text.style.pointerEvents = on ? '' : 'none';
     }
   }
 
@@ -739,7 +739,7 @@ class TreeView extends ItemView {
       back.onclick = () => this.show(up);
     }
     if (item.path && (!group || single)) {
-      const hub = head.createEl('button', { cls: 'ygg-hub', text: 'Open page', attr: { type: 'button', 'aria-label': `Open the page of ${item.name}` } });
+      const hub = head.createEl('button', { cls: 'ygg-hub', attr: { type: 'button', 'aria-label': `Open the page of ${item.name}` } }); hub.createSpan({ text: 'Open page' });
       hub.onclick = e => this.go({ path: item.path }, e);
     }
     const close = head.createEl('button', { cls: 'ygg-close', attr: { type: 'button', 'aria-label': 'Close' } });
@@ -759,7 +759,7 @@ class TreeView extends ItemView {
         () => this.light(item, item.well ? null : g.items), () => { if (this.chosen === item && !this.group) this.light(item); });
       for (const t of item.rows || []) topic(t.name, t.count, t.color, () => this.show(t), () => this.light(t), () => { if (this.chosen === item) this.dark(); });
     } else for (const n of group.items) {
-      const b = ul.createEl('li').createEl('button', { cls: 'ygg-note', attr: { type: 'button' } });
+      const b = ul.createEl('li', { cls: 'ygg-slip' }).createEl('button', { cls: 'ygg-note', attr: { type: 'button' } });
       b.createSpan({ text: n.name }); if (n.desc) b.createEl('small', { text: n.desc });
       const home = item.index ? this.tree.themes.find(t => t.id === n.theme) || item : item;
       b.onclick = e => this.go(n, e);

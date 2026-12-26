@@ -1,0 +1,11 @@
+{
+  "name": "engraved-yggdrasil",
+  "version": "1.0.3",
+  "private": true,
+  "description": "See your notes as one engraved tree in 3D.",
+  "license": "MIT",
+  "scripts": {
+    "build": "node --check main.js",
+    "test": "node --test"
+  }
+}
