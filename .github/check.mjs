@@ -30,7 +30,7 @@ await run(`await app.plugins.setEnable(true); await app.plugins.loadManifests();
 await run(`app.commands.executeCommandById('engraved-yggdrasil:open')`);
 await until('view?.shown || view?.failed', 'the tree');
 await until('view.failed || view.tree.wells.map(w => w.count).join() === "19,16,80"', 'the tree to hear that every note was read');
-await until('view.failed || view.now.grow === 1 && !view.frame', 'the tree to grow and rest', 240); // without a graphics card it takes a while
+await until('view.failed || view.w && view.now.grow === 1 && !view.frame', 'the tree to grow and rest', 240); // without a graphics card it takes a while
 
 const seen = await run(`
   const gl = view.engraver.gl, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
