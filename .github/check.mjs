@@ -2,6 +2,7 @@
 // Usage: node .github/check.mjs <debug port> <screenshot.png> [vault to open, on a phone]
 import fs from 'fs';
 import assert from 'assert';
+import { execSync } from 'child_process';
 const [port, picture, vault] = process.argv.slice(2), sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let page;
@@ -27,6 +28,7 @@ await until('window.app?.workspace?.layoutReady && app.vault.getMarkdownFiles().
 await run(`await app.plugins.setEnable(true); await app.plugins.loadManifests(); await app.plugins.enablePlugin('engraved-yggdrasil'); document.querySelectorAll('.modal-container').forEach(m => m.remove());`);
 await run(`app.commands.executeCommandById('engraved-yggdrasil:open')`);
 await until('view?.shown || view?.failed', 'the tree');
+await until('view.failed || view.tree.wells.map(w => w.count).join() === "19,16,80"', 'the tree to hear that every note was read');
 await until('view.failed || view.now.grow === 1 && !view.frame', 'the tree to grow and rest', 240); // without a graphics card it takes a while
 
 const seen = await run(`
@@ -34,10 +36,11 @@ const seen = await run(`
   view.render(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
   let lit = 0; for (let i = 0; i < px.length; i += 4) if (px[i] + px[i + 1] + px[i + 2] > 240) lit++;
   const info = gl.getExtension('WEBGL_debug_renderer_info');
-  return { system: navigator.userAgent, card: info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '', failed: !!view.failed, topics: view.tree.themes.length, notes: view.tree.notes.length, size: [w, h], ink: +(lit / (w * h) * 100).toFixed(1) };`);
+  return { system: navigator.userAgent, card: info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '', failed: !!view.failed, topics: view.tree.themes.length, notes: view.tree.notes.length, roots: view.tree.wells.map(w => w.count).join(), size: [w, h], ink: +(lit / (w * h) * 100).toFixed(1) };`);
 console.log(seen);
 assert(!seen.failed); assert.equal(seen.topics, 10); assert.equal(seen.notes, 115); assert(seen.ink > 3, 'the tree is not on the screen');
-const photo = async name => { await run(`document.querySelectorAll('.modal-container').forEach(m => m.remove())`); await sleep(500); fs.writeFileSync(name, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')); };
+const photo = async name => { await run(`document.querySelectorAll('.modal-container').forEach(m => m.remove())`); await sleep(1500);
+  fs.writeFileSync(name, vault ? execSync('adb exec-out screencap -p', { maxBuffer: 1e8 }) : Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')); };
 await photo(picture);
 
 const used = await run(`

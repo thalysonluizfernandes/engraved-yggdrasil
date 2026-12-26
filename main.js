@@ -520,6 +520,7 @@ class TreeView extends ItemView {
       if (step && !this.panel.contains(e.target)) { e.preventDefault(); this.goal.yaw += step[0]; this.lean(step[1]); this.wake(); }
     });
     this.hands();
+    this.refresh(); // Obsidian may have finished reading the notes while the tree was being made
   }
 
   /** Drag to turn, wheel or pinch to come closer, double click to go back to the front. */
