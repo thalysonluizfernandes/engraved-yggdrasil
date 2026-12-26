@@ -23,6 +23,7 @@ if (vault) {
   await until("document.readyState === 'complete' && window.Capacitor", 'the phone app');
   await run(`const path = ${JSON.stringify(vault)}; localStorage.setItem('mobile-selected-vault', path); await window.Capacitor.Plugins.Preferences?.set({ key: 'mobile-selected-vault', value: path }); setTimeout(() => location.reload(), 100);`);
   await sleep(4000);
+  await until(`window.app?.workspace?.layoutReady || [...document.querySelectorAll('button')].some(b => b.textContent.trim() === 'Open vault' && (b.click(), true))`, 'the phone to open the vault'); // sometimes it asks first
 }
 await until('window.app?.workspace?.layoutReady && app.vault.getMarkdownFiles().length > 100', 'the vault');
 await run(`await app.plugins.setEnable(true); await app.plugins.loadManifests(); await app.plugins.enablePlugin('engraved-yggdrasil'); document.querySelectorAll('.modal-container').forEach(m => m.remove());`);

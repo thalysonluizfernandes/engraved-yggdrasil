@@ -8,8 +8,8 @@ adb shell mkdir -p /sdcard/Documents
 adb push vault /sdcard/Documents/demo > /dev/null
 adb shell monkey -p md.obsidian -c android.intent.category.LAUNCHER 1 > /dev/null
 for i in $(seq 30); do
-  socket=$(adb shell cat /proc/net/unix | grep -o 'webview_devtools_remote_[0-9]*' | head -1) || true
-  [ -n "$socket" ] && break
+  socket="webview_devtools_remote_$(adb shell pidof md.obsidian)" || true # other apps have web views too
+  adb shell cat /proc/net/unix | grep -q "$socket\$" && break
   sleep 2
 done
 echo "socket: $socket"
