@@ -1,0 +1,72 @@
+name: test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GH_TOKEN: ${{ github.token }}
+  RELEASE: repos/obsidianmd/obsidian-releases/releases/latest
+jobs:
+  computer:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node --test
+      - run: sh .github/vault.sh
+      - name: Open Obsidian on Linux
+        if: runner.os == 'Linux'
+        run: |
+          curl -sfL -o Obsidian.AppImage "$(gh api $RELEASE --jq '.assets[].browser_download_url' | grep 'AppImage$' | grep -v arm64)"
+          chmod +x Obsidian.AppImage && ./Obsidian.AppImage --appimage-extract > /dev/null
+          xvfb-run -a -s '-screen 0 1280x900x24' squashfs-root/obsidian --no-sandbox --user-data-dir="$PWD/profile" --remote-debugging-port=9222 --enable-unsafe-swiftshader > obsidian.log 2>&1 &
+      - name: Open Obsidian on macOS
+        if: runner.os == 'macOS'
+        run: |
+          curl -sfL -o Obsidian.dmg "$(gh api $RELEASE --jq '.assets[].browser_download_url' | grep 'dmg$')"
+          hdiutil attach -quiet -nobrowse -mountpoint dmg Obsidian.dmg && cp -R dmg/Obsidian.app .
+          Obsidian.app/Contents/MacOS/Obsidian --user-data-dir="$PWD/profile" --remote-debugging-port=9222 --enable-unsafe-swiftshader > obsidian.log 2>&1 &
+      - name: Use the tree
+        run: node .github/check.mjs 9222 tree.png || { tail -20 obsidian.log; exit 1; }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: tree-${{ runner.os }}
+          path: tree.png
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: sh .github/vault.sh
+      - run: curl -sfL -o Obsidian.apk "$(gh api $RELEASE --jq '.assets[].browser_download_url' | grep 'apk$')"
+      - name: Let the emulator use the processor
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Use the tree
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: sh .github/android.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: tree-Android
+          path: tree.png

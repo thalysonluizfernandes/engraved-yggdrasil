@@ -480,7 +480,7 @@ class TreeView extends ItemView {
 
   async onOpen() {
     const box = this.contentEl; box.empty(); box.addClass('ygg-view');
-    this.stage = box.createDiv({ cls: 'ygg-stage', attr: { tabindex: '0', role: 'group', 'aria-labelledby': 'ygg-how' } });
+    this.stage = box.createDiv({ cls: 'ygg-stage', attr: { tabindex: '0', role: 'group', 'aria-labelledby': 'ygg-how', 'data-ignore-swipe': 'true' } }); // on a phone, turning the tree must not open the sidebar
     this.stage.createSpan({ cls: 'ygg-hidden', text: 'Tree of notes. Drag or use the arrow keys to turn it, scroll to come closer.', attr: { id: 'ygg-how' } }); // Obsidian turns aria-label into a balloon
     this.sheet = this.stage.createEl('canvas', { cls: 'ygg-tree' });
     this.crown = this.stage.createDiv({ cls: 'ygg-crown' });
@@ -494,7 +494,7 @@ class TreeView extends ItemView {
     this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // now: where the camera is. goal: where it is going.
     this.now = { yaw: FRONT, tilt: TILT, zoom: 1, x: 0, y: 0, px: 0, py: 0, unit: 1, grow: 0, sap: 0, dim: 0 }; this.goal = { ...this.now, grow: 1 };
-    this.bytes = new Uint8Array(1024); this.color = [1, 1, 1];
+    this.bytes = new Uint8Array(1024); this.color = [1, 1, 1]; this.bar = 0;
 
     try {
       this.print = null; await this.read(); if (this.closed) return;
@@ -612,12 +612,13 @@ class TreeView extends ItemView {
     if (!this.shown) return;
     const dpr = this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.sheet.width = Math.round(w * dpr); this.sheet.height = Math.round(h * dpr);
+    this.bar = parseFloat(getComputedStyle(this.crown).paddingBottom) || 0; // the floating bar of the phone app
     this.frameIt(); Object.assign(this.now, { x: this.goal.x, y: this.goal.y, unit: this.goal.unit });
     this.wake(true);
   }
   /** Where the tree stands on the screen: in the middle of whatever the window leaves free. */
   frameIt() {
-    const under = this.w < 720, open = !!this.chosen, side = open && !under ? Math.min(WINDOW, this.w * .5) : 0, below = open && under ? Math.min(this.w - 12, 412, this.h * .6) : 0;
+    const under = this.w < 720, open = !!this.chosen, side = open && !under ? Math.min(WINDOW, this.w * .5) : 0, below = this.bar + (open && under ? Math.min(this.w - 12, 412, this.h * .6) : 0);
     const w = this.w - side, h = this.h - below, pad = under ? 1 : 1.06;
     this.goal.unit = Math.min((h - FOOT) / (RING * 2 * 1.075), w / (RING * 2 * pad)); // pixels per unit
     this.goal.x = -side / this.w; this.goal.y = (below + FOOT) / this.h;
