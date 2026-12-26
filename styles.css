@@ -84,6 +84,9 @@
 .ygg-panel .ygg-hub:hover { color: var(--ygg-ink); text-decoration-color: currentColor; }
 .ygg-empty { margin: 0; padding: 16px 20px; color: var(--ygg-quiet); }
 .is-narrow .ygg-panel { top: auto; bottom: calc(12px + var(--view-bottom-spacing, 0px)); right: 12px; width: min(400px, 100% - 24px); max-height: 60%; }
+/* the phone app has a floating bar, and on Android it stands higher than the space Obsidian reserves for it */
+.is-phone .ygg-crown { padding-bottom: calc(12px + var(--view-bottom-spacing, 0px)); }
+.is-phone .is-narrow .ygg-panel { bottom: calc(24px + var(--view-bottom-spacing, 0px)); }
 
 @media (prefers-reduced-motion: reduce) {
   .ygg-panel { animation: none !important; }

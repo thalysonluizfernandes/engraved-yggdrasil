@@ -1,6 +1,7 @@
 #!/bin/sh
 # Installs the real Obsidian for Android in the emulator and uses the tree there.
 set -e
+adb shell settings put global hide_error_dialogs 1
 adb install -g Obsidian.apk
 adb shell appops set --uid md.obsidian MANAGE_EXTERNAL_STORAGE allow
 adb shell mkdir -p /sdcard/Documents

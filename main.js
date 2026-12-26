@@ -16,7 +16,6 @@ const MAX_THEMES = 16, MIN_LIMBS = 7; // more topics than this would be noise; f
 const MAX_TWIGS = 150, MIN_TWIGS = 8; // above the first, one twig stands for several notes; a small topic still gets a whole branch
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const mix = (a, b, t) => a + (b - a) * t;
 const base = p => p.split('/').pop().replace(/\.md$/, '');
 const order = new Intl.Collator(undefined, { numeric: true }).compare, byName = (a, b) => order(a.name, b.name);
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -24,7 +23,7 @@ const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // ---------- vault -> tree ----------
 
 /** Web Clipper and most templates keep the address of the original page in one of these properties. */
-function origin(fm) {
+function wellOf(fm) {
   const at = [fm.source, fm.url, fm.link].flat().map(String).find(x => /^https?:\/\//i.test(x)) || '';
   return /^https?:\/\/([\w-]+\.)*(youtube\.com|youtu\.be)\//i.test(at) ? 'youtube' : at ? 'web' : 'own';
 }
@@ -36,7 +35,7 @@ function buildTree(files, { by = 'auto', ignore = '', colors = {} } = {}) {
   const notes = files.filter(f => !skip.some(s => `/${f.path.toLowerCase()}`.includes(`/${s}/`))).map(({ path, frontmatter, tags, created }) => {
     const fm = frontmatter || {};
     return { path, name: base(path), desc: String(fm.description || ''), color: fm.color, dirs: path.split('/').slice(0, -1),
-      tags: (tags || []).map(t => t.replace(/^#/, '').split('/')), created: Date.parse(fm.created) || created || 0, well: origin(fm) };
+      tags: (tags || []).map(t => t.replace(/^#/, '').split('/')), created: Date.parse(fm.created) || created || 0, well: wellOf(fm) };
   });
 
   // A vault that keeps everything inside one folder starts from the folders below it.
@@ -434,7 +433,7 @@ class Engraver {
   /** The card prepares the programs on its own time; the screen does not wait for it. */
   async ready() {
     const gl = this.gl;
-    if (this.later) while (!gl.isContextLost() && this.programs.some(p => !gl.getProgramParameter(p, this.later.COMPLETION_STATUS_KHR))) await new Promise(r => setTimeout(r, 8));
+    if (this.later) while (!gl.isContextLost() && this.programs.some(p => !gl.getProgramParameter(p, this.later.COMPLETION_STATUS_KHR))) await new Promise(r => window.setTimeout(r, 8));
     for (const p of this.programs) if (!gl.isContextLost() && !gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getAttachedShaders(p).map(s => gl.getShaderInfoLog(s)).join(' ') || gl.getProgramInfoLog(p));
     this.at = this.programs.map(p => { const o = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); o[n] = gl.getUniformLocation(p, n); } return o; });
   }
@@ -590,8 +589,8 @@ class TreeView extends ItemView {
       text.createSpan({ cls: 'ygg-name', text: item.name }); text.createSpan({ cls: 'ygg-count', text: String(item.count) });
       if (item.color) b.style.setProperty('--c', item.color);
       b.onclick = () => this.chosen === item && !this.group ? this.shut() : this.show(item);
-      b.onpointerenter = () => { clearTimeout(this.hover); if (!this.chosen && !this.stage.hasClass('is-held')) this.hover = setTimeout(() => { if (!this.chosen && !this.closed && !this.stage.hasClass('is-held')) this.light(item); }, 150); }; // resting on it, not passing by
-      b.onpointerleave = () => { clearTimeout(this.hover); if (!this.chosen) this.dark(); };
+      b.onpointerenter = () => { window.clearTimeout(this.hover); if (!this.chosen && !this.stage.hasClass('is-held')) this.hover = window.setTimeout(() => { if (!this.chosen && !this.closed && !this.stage.hasClass('is-held')) this.light(item); }, 150); }; // resting on it, not passing by
+      b.onpointerleave = () => { window.clearTimeout(this.hover); if (!this.chosen) this.dark(); };
       b.onfocus = () => { if (!this.chosen && b.matches(':focus-visible')) this.light(item); };
       b.onblur = () => { if (!this.chosen) this.dark(); };
       this.labels.push({ item, b, text, at, spot: item.well ? 1 : 0, w: 0, h: 0 });
@@ -628,7 +627,7 @@ class TreeView extends ItemView {
   wake(now) {
     if (!this.shown || this.closed || !this.w) return;
     if (now && !this.frame) this.last = 0;
-    if (!this.frame) this.frame = requestAnimationFrame(t => this.tick(t));
+    if (!this.frame) this.frame = window.requestAnimationFrame(t => this.tick(t));
   }
   tick(time) {
     this.frame = 0;
@@ -687,7 +686,7 @@ class TreeView extends ItemView {
   async warm() {
     const p = this.stage.createDiv({ cls: 'ygg-panel is-warm', attr: { 'aria-hidden': 'true' } }), head = p.createEl('header'), t = 'Engraved Yggdrasil 0123456789';
     head.createSpan({ cls: 'ygg-back', text: t }); head.createSpan({ cls: 'ygg-hub', text: t }); head.createEl('h2', { text: t }); head.createEl('p', { text: t }); p.createDiv({ text: t });
-    await Promise.race([new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 60)))), new Promise(ok => setTimeout(ok, 400))]); // a hidden tab has no frames
+    await Promise.race([new Promise(ok => window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.setTimeout(ok, 60)))), new Promise(ok => window.setTimeout(ok, 400))]); // a hidden tab has no frames
     p.remove();
   }
 
@@ -793,9 +792,9 @@ class TreeView extends ItemView {
   }
 
   async onClose() {
-    this.closed = true; clearTimeout(this.hover);
+    this.closed = true; window.clearTimeout(this.hover);
     if (this.sizes) this.sizes.disconnect();
-    if (this.frame) cancelAnimationFrame(this.frame);
+    if (this.frame) window.cancelAnimationFrame(this.frame);
     if (this.engraver) { const x = this.engraver.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } // gives the memory back at once
     this.contentEl.empty();
   }

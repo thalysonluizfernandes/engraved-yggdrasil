@@ -27,7 +27,7 @@ await until('window.app?.workspace?.layoutReady && app.vault.getMarkdownFiles().
 await run(`await app.plugins.setEnable(true); await app.plugins.loadManifests(); await app.plugins.enablePlugin('engraved-yggdrasil'); document.querySelectorAll('.modal-container').forEach(m => m.remove());`);
 await run(`app.commands.executeCommandById('engraved-yggdrasil:open')`);
 await until('view?.shown || view?.failed', 'the tree');
-await sleep(6000);
+await until('view.failed || view.now.grow === 1 && !view.frame', 'the tree to grow and rest', 240); // without a graphics card it takes a while
 
 const seen = await run(`
   const gl = view.engraver.gl, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
@@ -37,7 +37,8 @@ const seen = await run(`
   return { system: navigator.userAgent, card: info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '', failed: !!view.failed, topics: view.tree.themes.length, notes: view.tree.notes.length, size: [w, h], ink: +(lit / (w * h) * 100).toFixed(1) };`);
 console.log(seen);
 assert(!seen.failed); assert.equal(seen.topics, 10); assert.equal(seen.notes, 115); assert(seen.ink > 3, 'the tree is not on the screen');
-fs.writeFileSync(picture, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'));
+const photo = async name => { await run(`document.querySelectorAll('.modal-container').forEach(m => m.remove())`); await sleep(500); fs.writeFileSync(name, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')); };
+await photo(picture);
 
 const used = await run(`
   const topic = [...view.contentEl.querySelectorAll('.ygg-tag')].find(b => /Garden/.test(b.textContent)); topic.click(); await sleep(400);
@@ -53,6 +54,7 @@ if (vault) {
   await finger('touchStart', 0); for (let i = 1; i <= 10; i++) { await finger('touchMove', i * 16); await sleep(16); } await finger('touchEnd'); await sleep(800);
   const phone = await run(`view.show(view.tree.themes[0]); await sleep(1200); const bar = document.querySelector('.mobile-navbar')?.getBoundingClientRect(), box = view.panel.getBoundingClientRect();
     return { turned: +(view.goal.yaw).toFixed(2), sidebar: !app.workspace.leftSplit.collapsed, covered: !!bar && bar.height > 0 && box.bottom > bar.top + 1 };`);
+  await photo(picture.replace('.png', '-open.png'));
   console.log(phone, 'turned from', before.toFixed(2));
   assert(!phone.sidebar, 'the sidebar opened'); assert(!phone.covered, 'the bar covers the window');
 }
