@@ -44,7 +44,7 @@ Click the tree icon in the left ribbon, or run **Open the tree** from the comman
 2. Put them in `<your vault>/.obsidian/plugins/engraved-yggdrasil/`.
 3. Restart Obsidian and turn on **Engraved Yggdrasil** in *Settings → Community plugins*.
 
-Tested on Windows with Obsidian 1.15. It should work on macOS, Linux and mobile, but I haven't tried them yet. If you do, [tell me how it went](https://github.com/thalysonluizfernandes/engraved-yggdrasil/issues).
+Tested on Windows, Linux and Android. It should work on macOS and iPhone too, but I haven't tried them yet. If you do, [tell me how it went](https://github.com/thalysonluizfernandes/engraved-yggdrasil/issues).
 
 ## Develop
 
